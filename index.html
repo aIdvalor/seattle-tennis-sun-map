@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="See which baseline of a Seattle outdoor tennis court faces the low sun, how the wind hits the court, and whether lights are listed after sunset. Read tips players left for each court." />
+    <title>Seattle Tennis Sun-Glare Map — 53 Sites, 139 Courts</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23ea580c%22/><text x=%2216%22 y=%2223%22 text-anchor=%22middle%22 font-size=%2220%22 fill=%22white%22>☀</text></svg>" />
+    <script type="application/ld+json" id="faq-jsonld">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Which baseline faces the low sun?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The headline names the end looking into the low sun: Blue, the north-side baseline, or Red, the south-side baseline. Each court is turned to its real compass direction from Seattle Parks court outlines, so the answer follows the sun and the court, not the camera. Switching the view to the north, south, east, or west moves only the camera."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do the shadows show shade on the court?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The player and net shadows show the sun's direction and angle only. Local trees and buildings are not modeled, so the shadows are not a promise that any part of the court is shaded."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the difference between the paved pad and the doubles lines?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The estimated paved pad is the full paved area from Seattle Parks court outlines, including the space outside the lines, about 120 ft by 55 ft at most of these courts. The doubles lines are the standard 78 × 36 ft playing area inside it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why are some court colors marked unverified?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Trees hide the courts at Mount Baker Park, South Park Playground, Magnolia Park, and Victory Heights Playground in the aerial photos, so their colors could not be checked. The map draws them in a muted green and labels those colors unverified instead of presenting them as confirmed."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "If a court lists lights, will they be on after sunset?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not necessarily. \"Lights listed\" means Seattle Parks lists lights at that court. It is not a promise that the lights are switched on. The soft night glow is drawn only where lights are listed."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How far ahead does the wind forecast go?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Wind and weather come from the National Weather Service hourly forecast for Seattle, which reaches about 6.5 days ahead. For a later date the map says the forecast is unavailable instead of reusing another day's wind."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens if I search an address that is not mapped?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The map says the court orientation is unknown. It covers 53 Seattle Parks tennis sites, with 139 outdoor courts, and it does not guess a direction for any other address."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can players share what they noticed at a court?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. The Player tips section below the court map and court details shows the tips players already left for the selected court. You can send a short tip, a 1 to 5 star rating for court quality and playability, or both, through a Google Form. Tips are reviewed before they appear. They are player reports, not Seattle Parks facts, and they never change the sun, wind, lights, or glare answer."
+      }
+    }
+  ]
+}
+</script>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">☀</div>
+          <div>
+            <h1>Seattle Tennis Sun-Glare Map</h1>
+            <p class="subtitle">See which end looks into the sun and how the wind hits 139 outdoor courts at 53 Seattle sites.</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="segmented" role="group" aria-label="Camera angle">
+            <button id="cam-gamemap" type="button" class="seg-btn active">Game Map (3D)</button>
+            <button id="cam-topdown" type="button" class="seg-btn">Top-Down</button>
+          </div>
+          <button id="btn-now" type="button" class="btn-now">Reset to Now</button>
+        </div>
+      </header>
+
+      <!-- Main Desktop Two-Column Workspace -->
+      <main class="workspace">
+        <!-- Left: Interactive Game-Map Stage -->
+        <section class="stage-col">
+          <!-- 5-Second Headline Takeaway Banner -->
+          <div class="headline-bar">
+            <div class="headline-copy">
+              <!-- Play call: the answer first. Approved wording, Dec 25, 2026. -->
+              <div id="play-call" class="play-call" aria-live="polite">
+                <span id="play-call-emoji" class="play-call-emoji" aria-hidden="true"></span>
+                <span class="play-call-words"><span id="play-call-label">Loading the play call…</span> <span id="play-call-nudge" class="play-call-nudge"></span></span>
+              </div>
+              <p id="play-notice" class="play-notice" hidden></p>
+              <!-- Which-end glare sentence, directly under the call -->
+              <div class="glare-line">
+                <div id="headline-text" class="headline-main">Loading current sun &amp; wind…</div>
+                <span id="headline-pill" class="headline-pill pill-muted">Loading</span>
+              </div>
+              <p id="play-reason" class="play-reason" hidden></p>
+              <p id="play-clothing" class="play-clothing" hidden></p>
+              <div id="headline-sub" class="headline-sub">Seattle Parks court orientation · NWS hourly forecast</div>
+              <div id="orientation-choice" class="orientation-choice" hidden>
+                <span>This site has courts in two directions. Showing:</span>
+                <div id="orientation-buttons" role="group" aria-label="Choose a court direction"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3D Court Canvas + Projected Pins -->
+          <div class="canvas-stage">
+            <div id="canvas-wrap" class="canvas-wrap"></div>
+
+            <!-- Projected HTML labels over the 3D scene -->
+            <div id="pin-red" class="map-pin pin-red" hidden></div>
+            <div id="pin-blue" class="map-pin pin-blue" hidden></div>
+            <div id="pin-sun" class="map-pin pin-sun" hidden></div>
+            <div id="pin-wind" class="map-pin pin-wind" hidden></div>
+            <div id="dim-length" class="dim-label" hidden></div>
+            <div id="dim-width" class="dim-label" hidden></div>
+            <div id="lights-badge" class="lights-badge" hidden></div>
+            <div id="view-note" class="view-note" hidden></div>
+
+            <!-- Compass side views: camera only -->
+            <div class="side-views" role="group" aria-label="View the court from a compass side">
+              <span class="side-views-caption">View from</span>
+              <button type="button" class="side-btn side-n" data-side="north" aria-pressed="false" aria-label="View from the north">N</button>
+              <button type="button" class="side-btn side-w" data-side="west" aria-pressed="false" aria-label="View from the west">W</button>
+              <button type="button" class="side-btn side-e" data-side="east" aria-pressed="false" aria-label="View from the east">E</button>
+              <button type="button" class="side-btn side-s" data-side="south" aria-pressed="true" aria-label="View from the south, default game map">S</button>
+            </div>
+
+            <!-- Honest Shadow Disclaimer Badge -->
+            <div class="shadow-disclaimer">
+              <strong>Sun-direction shadows only</strong> — player &amp; net shadows show sun angle, not court shade. Local trees &amp; buildings are not modeled.
+            </div>
+
+            <!-- Unknown Orientation State Overlay -->
+            <div id="unknown-overlay" class="unknown-overlay" hidden>
+              <div class="unknown-card">
+                <div class="unknown-icon">?</div>
+                <h2>Court orientation unknown</h2>
+                <p id="unknown-query-text"></p>
+                <button id="unknown-reset-btn" type="button" class="btn-primary">Back to mapped sites</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Time Scrubber Dock -->
+          <div class="scrubber-dock">
+            <div class="scrubber-top">
+              <div class="scrubber-time">
+                <span class="scrubber-label">Selected time (Seattle)</span>
+                <strong id="time-readout">—</strong>
+              </div>
+              <div class="preset-row">
+                <button type="button" class="preset-btn" data-preset="540">9 AM</button>
+                <button type="button" class="preset-btn" data-preset="720">12 PM</button>
+                <button type="button" class="preset-btn" data-preset="900">3 PM</button>
+                <button type="button" class="preset-btn" data-preset="sunset-45">Pre-Sunset</button>
+                <button type="button" class="preset-btn" data-preset="1140">7 PM</button>
+              </div>
+              <label class="date-wrap">
+                <span>Date</span>
+                <input id="date-input" type="date" />
+              </label>
+            </div>
+            <div class="slider-row">
+              <span class="tick">5 AM</span>
+              <div class="slider-stack">
+                <div id="daylight-band" class="daylight-band" aria-hidden="true"></div>
+                <div id="glare-band" class="glare-band" aria-hidden="true"></div>
+                <input id="time-slider" type="range" min="300" max="1320" step="5" value="900" aria-label="Time of day in Seattle" />
+                <div id="sunset-mark" class="sunset-mark" hidden><span>Sunset</span></div>
+              </div>
+              <span class="tick">10 PM</span>
+            </div>
+            <div class="band-legend" id="band-legend">
+              <span><i class="swatch swatch-day"></i>Daylight</span>
+              <span><i class="swatch swatch-red"></i>Red end faces the low sun</span>
+              <span><i class="swatch swatch-blue"></i>Blue end faces the low sun</span>
+              <span><i class="swatch swatch-sunset"></i>Sunset</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: Controls & Breakdown Sidebar -->
+        <aside class="side-col">
+          <!-- Court Picker + Address Search -->
+          <section class="panel">
+            <div class="panel-head">
+              <h2>53 Sites · 139 Courts</h2>
+              <span class="panel-hint">Click or search</span>
+            </div>
+            <p class="court-list-note">Blue is the north-side baseline, Red the south-side baseline.</p>
+            <form id="court-search-form" class="search-form">
+              <input
+                id="court-search-input"
+                aria-label="Find a court by name or address"
+                type="text"
+                placeholder="Court name or address"
+                autocomplete="off"
+              />
+              <button type="submit">Find court</button>
+            </form>
+            <div id="search-status" class="search-status"></div>
+            <div id="court-list" class="court-list" role="region" aria-label="Tennis court sites" tabindex="0"></div>
+          </section>
+
+        </aside>
+      </main>
+
+      <!-- Nearby courts locator: browser location stays in this page, never sent or saved -->
+      <section class="panel locator" id="nearby-locator" aria-labelledby="locator-title">
+        <div class="locator-head">
+          <div class="locator-copy">
+            <h2 id="locator-title">Courts near you</h2>
+            <p id="locator-status" class="locator-status" role="status" aria-live="polite">Location is off. Sites are listed in alphabetical order. Use your location to sort the 53 sites from nearest to farthest. Your location stays in your browser; it is not sent or saved.</p>
+          </div>
+          <div class="locator-actions">
+            <button type="button" class="locator-btn" id="locator-locate">Use my location</button>
+            <button type="button" class="locator-btn locator-btn-clear" id="locator-clear" hidden>Clear my location</button>
+          </div>
+        </div>
+        <div class="locator-body">
+          <figure class="locator-map-wrap">
+            <div id="locator-map" class="locator-map" role="group" aria-label="Map of the 53 Seattle tennis sites"></div>
+            <figcaption class="locator-attrib">Seattle city boundary © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors (ODbL). Site locations from Seattle Parks court data.</figcaption>
+          </figure>
+          <div class="locator-list-wrap">
+            <p class="locator-distance-note" id="locator-distance-note">Rough distances in miles appear after you share your location.</p>
+            <ol id="locator-list" class="locator-list" aria-label="Tennis sites, alphabetical when your location is off, nearest first when it is on"></ol>
+          </div>
+        </div>
+      </section>
+
+          <!-- Share the selected court and time -->
+          <section class="share-court" id="share-court" aria-label="Share this court and time">
+            <div class="share-court-copy">
+              <strong>Share this court</strong>
+              <span>Send this court and selected time to your hitting partner.</span>
+            </div>
+            <div class="share-actions">
+              <button type="button" class="share-btn share-copy" id="share-copy">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                Copy link
+              </button>
+              <a class="share-btn" id="share-x" target="_blank" rel="noopener noreferrer" aria-label="Share on X (opens in a new tab)">X</a>
+              <a class="share-btn share-facebook" id="share-facebook" target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook (opens in a new tab)" title="Share on Facebook. The share text will be copied so you can paste it into your post.">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 21v-8h2.7l.4-3H14V8.1c0-.9.3-1.5 1.6-1.5H17V4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V10H8v3h2.6v8H14Z"/></svg>
+                Facebook
+              </a>
+            </div>
+            <div class="share-status-wrap">
+              <span id="share-status" class="share-status" role="status" aria-live="polite" hidden></span>
+              <input id="share-manual" class="share-manual" type="text" readonly aria-label="Link to copy" hidden />
+            </div>
+          </section>
+
+      <!-- Below the top row: Sun & Wind Breakdown and Court Details, side by side -->
+      <div class="intel-band">
+      <!-- Sun & Wind Breakdown -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Sun &amp; Wind Breakdown</h2>
+        </div>
+
+        <div class="breakdown-block">
+          <div class="block-head">
+            <span class="block-title">Sun Glare</span>
+            <span id="glare-badge" class="status-badge pill-muted">—</span>
+          </div>
+          <p id="glare-text" class="block-desc"></p>
+          <div id="sun-metrics" class="metric-grid cols-3"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="breakdown-block">
+          <div class="block-head">
+            <span class="block-title">Wind &amp; Weather</span>
+            <span id="wind-badge" class="status-badge pill-wind">—</span>
+          </div>
+          <p id="wind-text" class="block-desc"></p>
+          <div id="weather-metrics" class="metric-grid cols-4"></div>
+          <p id="weather-source-tag" class="source-note"></p>
+        </div>
+      </section>
+
+      <!-- Court Facts -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Court Details</h2>
+        </div>
+        <dl class="facts-grid">
+          <div><dt>Site</dt><dd id="fact-name">—</dd></div>
+          <div><dt>Address</dt><dd id="fact-address">—</dd></div>
+          <div><dt>Court direction</dt><dd id="fact-axis">—</dd></div>
+          <div><dt>Courts</dt><dd id="fact-courts">—</dd></div>
+          <div><dt>Lights</dt><dd id="fact-lights">—</dd></div>
+          <div><dt>Surface</dt><dd id="fact-surface">—</dd></div>
+          <div><dt>Estimated paved pad</dt><dd id="fact-pad">—</dd></div>
+          <div><dt>Doubles lines</dt><dd id="fact-lines">78 × 36 ft · 2,808 sq ft</dd></div>
+          <div class="span-2"><dt>Court color</dt><dd id="fact-color">—</dd></div>
+        </dl>
+        <p id="fact-pad-note" class="source-note"></p>
+        <p id="fact-color-note" class="source-note"></p>
+        <p id="fact-source" class="source-note"></p>
+      </section>
+      </div>
+
+      <!-- Player tips band, full width, below the court map and court details -->
+      <!-- Player tips: written by real players, stored by the local server -->
+      <section class="panel tips-panel is-empty" id="player-tips" aria-labelledby="tips-title">
+        <div class="panel-head">
+          <h2 id="tips-title">Player tips</h2>
+          <span class="tips-court-chip" id="tips-court-chip">—</span>
+        </div>
+        <p class="tips-disclaimer">Player reports from people who played here, not Seattle Parks facts. Tips never change the sun, wind, lights, or glare answer.</p>
+
+        <div class="tips-body">
+          <div class="tips-saved">
+            <div id="tips-unknown" class="tips-empty" hidden>Select one of the 53 mapped sites to read or share player tips.</div>
+            <ul id="tips-list" class="tips-list" aria-label="Player tips for the selected court"></ul>
+          </div>
+          <!-- Static page: link to the tips Google Form. -->
+          <div class="tips-published" id="tips-published" hidden>
+            <p id="tips-published-text">Send a tip, a star rating, or both through a Google Form. Tips are reviewed before they appear.</p>
+            <a id="tips-form-link" class="tips-submit tips-form-link" target="_blank" rel="noopener noreferrer" hidden>Share a tip</a>
+          </div>
+          <form id="tips-form" class="tips-form" novalidate hidden>
+            <p class="tips-for">Share a tip for <strong id="tips-form-court">this court</strong></p>
+            <label class="tips-label" for="tip-text">Your tip <span class="tips-optional">(optional if you rate the court)</span></label>
+            <textarea id="tip-text" name="text" rows="3" maxlength="500" placeholder="Cracks, benches, shade, wind, nets, how busy it gets…"></textarea>
+
+            <div class="tips-row">
+              <fieldset class="star-field">
+                <legend>Court quality and playability <span class="tips-optional">(optional)</span></legend>
+                <p class="star-help">Rate the court from 1 to 5 stars. A tip, a rating, or both can be saved.</p>
+                <div class="star-picker" id="star-picker">
+              <label class="star-opt"><input type="radio" name="tip-rating" value="1" /><span aria-hidden="true">★</span><span class="sr-only">1 star</span></label>
+              <label class="star-opt"><input type="radio" name="tip-rating" value="2" /><span aria-hidden="true">★</span><span class="sr-only">2 stars</span></label>
+              <label class="star-opt"><input type="radio" name="tip-rating" value="3" /><span aria-hidden="true">★</span><span class="sr-only">3 stars</span></label>
+              <label class="star-opt"><input type="radio" name="tip-rating" value="4" /><span aria-hidden="true">★</span><span class="sr-only">4 stars</span></label>
+              <label class="star-opt"><input type="radio" name="tip-rating" value="5" /><span aria-hidden="true">★</span><span class="sr-only">5 stars</span></label>
+                </div>
+                <button type="button" class="star-clear" id="star-clear" hidden>Clear stars</button>
+              </fieldset>
+              <div class="tips-name">
+                <label class="tips-label" for="tip-name">First name <span class="tips-optional">(optional)</span></label>
+                <input id="tip-name" name="name" type="text" maxlength="40" autocomplete="off" placeholder="Leave blank to stay anonymous" />
+              </div>
+            </div>
+
+            <div class="tips-actions">
+              <button type="submit" class="tips-submit" id="tips-submit">Share tip</button>
+              <span class="tips-note">Anyone opening this map can read it.</span>
+            </div>
+            <p id="tips-status" class="tips-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <!-- FAQ: plain HTML, readable without JavaScript. Separate from Player tips. -->
+    <section class="faq" id="faq" aria-labelledby="faq-title">
+      <div class="faq-head">
+        <h2 id="faq-title">Questions about this map</h2>
+        <p>How the sun, shadow, size, lights, and weather answers work.</p>
+      </div>
+      <div class="faq-grid">
+        <details class="faq-item">
+          <summary>Which baseline faces the low sun?</summary>
+          <p>The headline names the end looking into the low sun: Blue, the north-side baseline, or Red, the south-side baseline. Each court is turned to its real compass direction from Seattle Parks court outlines, so the answer follows the sun and the court, not the camera. Switching the view to the north, south, east, or west moves only the camera.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Do the shadows show shade on the court?</summary>
+          <p>No. The player and net shadows show the sun's direction and angle only. Local trees and buildings are not modeled, so the shadows are not a promise that any part of the court is shaded.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What is the difference between the paved pad and the doubles lines?</summary>
+          <p>The estimated paved pad is the full paved area from Seattle Parks court outlines, including the space outside the lines, about 120 ft by 55 ft at most of these courts. The doubles lines are the standard 78 × 36 ft playing area inside it.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Why are some court colors marked unverified?</summary>
+          <p>Trees hide the courts at Mount Baker Park, South Park Playground, Magnolia Park, and Victory Heights Playground in the aerial photos, so their colors could not be checked. The map draws them in a muted green and labels those colors unverified instead of presenting them as confirmed.</p>
+        </details>
+        <details class="faq-item">
+          <summary>If a court lists lights, will they be on after sunset?</summary>
+          <p>Not necessarily. "Lights listed" means Seattle Parks lists lights at that court. It is not a promise that the lights are switched on. The soft night glow is drawn only where lights are listed.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How far ahead does the wind forecast go?</summary>
+          <p>Wind and weather come from the National Weather Service hourly forecast for Seattle, which reaches about 6.5 days ahead. For a later date the map says the forecast is unavailable instead of reusing another day's wind.</p>
+        </details>
+        <details class="faq-item">
+          <summary>What happens if I search an address that is not mapped?</summary>
+          <p>The map says the court orientation is unknown. It covers 53 Seattle Parks tennis sites, with 139 outdoor courts, and it does not guess a direction for any other address.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can players share what they noticed at a court?</summary>
+          <p id="faq-share-answer">Yes. The Player tips section below the court map and court details shows the tips players already left for the selected court. You can send a short tip, a 1 to 5 star rating for court quality and playability, or both, through a Google Form. Tips are reviewed before they appear. They are player reports, not Seattle Parks facts, and they never change the sun, wind, lights, or glare answer.</p>
+        </details>
+      </div>
+    </section>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
