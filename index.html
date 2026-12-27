@@ -16,7 +16,7 @@
       "name": "Which baseline faces the low sun?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The headline names the end looking into the low sun: Blue, the north-side baseline, or Red, the south-side baseline. Each court is turned to its real compass direction from Seattle Parks court outlines, so the answer follows the sun and the court, not the camera. Switching the view to the north, south, east, or west moves only the camera."
+        "text": "The headline names the end looking into the low sun. Blue is the baseline on the more northern side (the west end on an east-west court), and Red is the baseline on the more southern side. Each court is turned to its real compass direction from Seattle Parks court outlines, so the answer follows the sun and the court, not the camera. Switching the view to the north, south, east, or west moves only the camera."
       }
     },
     {
@@ -93,10 +93,10 @@
         </div>
         <div class="topbar-right">
           <div class="segmented" role="group" aria-label="Camera angle">
-            <button id="cam-gamemap" type="button" class="seg-btn active">Game Map (3D)</button>
-            <button id="cam-topdown" type="button" class="seg-btn">Top-Down</button>
+            <button id="cam-gamemap" type="button" class="seg-btn active" title="Angled view of the court">Game Map (3D)</button>
+            <button id="cam-topdown" type="button" class="seg-btn" title="Look straight down on the court">Top-Down</button>
           </div>
-          <button id="btn-now" type="button" class="btn-now">Reset to Now</button>
+          <button id="btn-now" type="button" class="btn-now" title="Jump back to the current Seattle time">Reset to Now</button>
         </div>
       </header>
 
@@ -113,14 +113,15 @@
                 <span class="play-call-words"><span id="play-call-label">Loading the play call…</span> <span id="play-call-nudge" class="play-call-nudge"></span></span>
               </div>
               <p id="play-notice" class="play-notice" hidden></p>
-              <!-- Which-end glare sentence, directly under the call -->
+              <!-- Playing conditions, directly under the call -->
+              <p id="play-feel" class="play-feel" aria-live="polite"></p>
+              <p id="play-reason" class="play-reason" hidden></p>
+              <p id="play-clothing" class="play-clothing" hidden></p>
+              <div id="headline-sub" class="headline-sub">Seattle Parks court orientation · NWS hourly forecast</div>
               <div class="glare-line">
                 <div id="headline-text" class="headline-main">Loading current sun &amp; wind…</div>
                 <span id="headline-pill" class="headline-pill pill-muted">Loading</span>
               </div>
-              <p id="play-reason" class="play-reason" hidden></p>
-              <p id="play-clothing" class="play-clothing" hidden></p>
-              <div id="headline-sub" class="headline-sub">Seattle Parks court orientation · NWS hourly forecast</div>
               <div id="orientation-choice" class="orientation-choice" hidden>
                 <span>This site has courts in two directions. Showing:</span>
                 <div id="orientation-buttons" role="group" aria-label="Choose a court direction"></div>
@@ -145,10 +146,10 @@
             <!-- Compass side views: camera only -->
             <div class="side-views" role="group" aria-label="View the court from a compass side">
               <span class="side-views-caption">View from</span>
-              <button type="button" class="side-btn side-n" data-side="north" aria-pressed="false" aria-label="View from the north">N</button>
-              <button type="button" class="side-btn side-w" data-side="west" aria-pressed="false" aria-label="View from the west">W</button>
-              <button type="button" class="side-btn side-e" data-side="east" aria-pressed="false" aria-label="View from the east">E</button>
-              <button type="button" class="side-btn side-s" data-side="south" aria-pressed="true" aria-label="View from the south, default game map">S</button>
+              <button type="button" class="side-btn side-n" data-side="north" aria-pressed="false" aria-label="View from the north" title="View from the north">N</button>
+              <button type="button" class="side-btn side-w" data-side="west" aria-pressed="false" aria-label="View from the west" title="View from the west">W</button>
+              <button type="button" class="side-btn side-e" data-side="east" aria-pressed="false" aria-label="View from the east" title="View from the east">E</button>
+              <button type="button" class="side-btn side-s" data-side="south" aria-pressed="true" aria-label="View from the south, default game map" title="View from the south">S</button>
             </div>
 
             <!-- Honest Shadow Disclaimer Badge -->
@@ -178,7 +179,7 @@
                 <button type="button" class="preset-btn" data-preset="540">9 AM</button>
                 <button type="button" class="preset-btn" data-preset="720">12 PM</button>
                 <button type="button" class="preset-btn" data-preset="900">3 PM</button>
-                <button type="button" class="preset-btn" data-preset="sunset-45">Pre-Sunset</button>
+                <button type="button" class="preset-btn" data-preset="sunset-45" title="45 minutes before sunset">Before sunset</button>
                 <button type="button" class="preset-btn" data-preset="1140">7 PM</button>
               </div>
               <label class="date-wrap">
@@ -213,7 +214,7 @@
               <h2>53 Sites · 139 Courts</h2>
               <span class="panel-hint">Click or search</span>
             </div>
-            <p class="court-list-note">Blue is the north-side baseline, Red the south-side baseline.</p>
+            <p class="court-list-note">Blue is the baseline on the more northern side (the west end on an east-west court), and Red is the baseline on the more southern side.</p>
             <form id="court-search-form" class="search-form">
               <input
                 id="court-search-input"
@@ -262,11 +263,11 @@
               <span>Send this court and selected time to your hitting partner.</span>
             </div>
             <div class="share-actions">
-              <button type="button" class="share-btn share-copy" id="share-copy">
+              <button type="button" class="share-btn share-copy" id="share-copy" title="Copy a link to this court and time">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 Copy link
               </button>
-              <a class="share-btn" id="share-x" target="_blank" rel="noopener noreferrer" aria-label="Share on X (opens in a new tab)">X</a>
+              <a class="share-btn" id="share-x" target="_blank" rel="noopener noreferrer" aria-label="Share on X (opens in a new tab)" title="Share on X">X</a>
               <a class="share-btn share-facebook" id="share-facebook" target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook (opens in a new tab)" title="Share on Facebook. The share text will be copied so you can paste it into your post.">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 21v-8h2.7l.4-3H14V8.1c0-.9.3-1.5 1.6-1.5H17V4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V10H8v3h2.6v8H14Z"/></svg>
                 Facebook
@@ -392,7 +393,7 @@
       <div class="faq-grid">
         <details class="faq-item">
           <summary>Which baseline faces the low sun?</summary>
-          <p>The headline names the end looking into the low sun: Blue, the north-side baseline, or Red, the south-side baseline. Each court is turned to its real compass direction from Seattle Parks court outlines, so the answer follows the sun and the court, not the camera. Switching the view to the north, south, east, or west moves only the camera.</p>
+          <p>The headline names the end looking into the low sun. Blue is the baseline on the more northern side (the west end on an east-west court), and Red is the baseline on the more southern side. Each court is turned to its real compass direction from Seattle Parks court outlines, so the answer follows the sun and the court, not the camera. Switching the view to the north, south, east, or west moves only the camera.</p>
         </details>
         <details class="faq-item">
           <summary>Do the shadows show shade on the court?</summary>

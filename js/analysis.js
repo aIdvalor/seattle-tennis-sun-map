@@ -59,7 +59,7 @@ export function analyzeConditions({ court, sun, weather, sunTimes, timeMinutes }
         : court.lights === "conflict"
           ? "Lighting is unconfirmed (Seattle Parks lists No; OSM lists Yes)."
           : "Seattle Parks lists no lights here.";
-    glareShort = `${phaseLabel} · No sun glare`;
+    glareShort = phaseLabel;
     glareSummary = `${phaseLabel} (sunset ${formatMinutes12h(sunTimes.sunsetMin)}). ${lightsHint}`;
   } else {
     const redAngle = angularDiff(sun.azimuthDeg, ends.redLookBearing);
@@ -155,13 +155,25 @@ export function analyzeConditions({ court, sun, weather, sunTimes, timeMinutes }
   }
 
   const timeLabel = formatMinutes12h(timeMinutes);
-  const headline = `${timeLabel} · ${glareShort}`;
+  const sunAngleOnly = !weather?.available || Boolean(weather?.recentRain);
+  if (sunAngleOnly && sun.isDaylight) {
+    const position = `Sun position, not a glare call: sun is ${Math.round(sun.elevationDeg)}° high in the ${compassLabel(sun.azimuthDeg)}`;
+    glareShort = position;
+    glareSummary = `Sun position only. The sun is ${Math.round(sun.elevationDeg)}° high in the ${compassLabel(sun.azimuthDeg)}. ${weather?.available ? "This describes the sun's position, not the court surface." : "Weather is unavailable, so actual glare is unknown."}`;
+  }
+  if (weather?.available && weather.kind === "observation") {
+    windSummary = windSummary.replace("in the Seattle area forecast", "at Sea-Tac");
+  }
+  if (weather?.available && weather.kind === "earlier-forecast") {
+    windSummary = windSummary.replace("in the Seattle area forecast", "in the earlier Seattle forecast");
+  }
+  let headline = `${timeLabel} · ${glareShort}`;
   // After sunset or before sunrise, drop daytime sky wording such as "Mostly Sunny".
   const skyText = weather?.shortForecast || "NWS area forecast";
   const skyIsDaytime = /sunny|\bsun\b|clearing/i.test(skyText);
   const skyPart = !sun.isDaylight && skyIsDaytime ? [] : [skyText];
   const subline = weather?.available
-    ? [`${windShort}`, `${weather.precipProbPct ?? 0}% rain chance`, ...skyPart].join(" · ")
+    ? [`${windShort}`, ...(weather.kind === "observation" ? [] : [`${weather.precipProbPct ?? 0}% rain chance`]), ...skyPart].join(" · ")
     : `Weather forecast unavailable for this date/time · Sun position is exact.`;
 
   return {
@@ -178,6 +190,7 @@ export function analyzeConditions({ court, sun, weather, sunTimes, timeMinutes }
     overcast,
     partlyCloudy,
     cloudPct,
+    sunAngleOnly,
     ends,
   };
 }
@@ -218,19 +231,21 @@ export function playCall({ court, sun, weather, sunTimes, timeMinutes, analysis 
   const rain = weatherAvailable ? num(weather.precipProbPct) : null;
   const wind = weatherAvailable ? num(weather.windMph) : null;
   const temp = weatherAvailable ? num(weather.tempF) : null;
-  const weatherComplete = weatherAvailable && rain !== null && wind !== null && temp !== null;
+  const observed = weatherAvailable && weather.kind === "observation";
+  const recentRain = Boolean(weather?.recentRain);
+  const weatherComplete = weatherAvailable && (rain !== null || observed) && wind !== null && temp !== null;
 
   const glare = orientationKnown ? analysis?.glareLevel : "unknown";
 
   // Clothing: only from weather that exists, plus a visor from scored daylight glare.
   const clothing = [];
   if (weatherComplete) {
-    if (rain >= 40) clothing.push("a rain jacket");
-    else if (rain >= 20) clothing.push("pack a rain jacket");
+    if (observed ? weather.observedRain : rain >= 40) clothing.push("a rain jacket");
+    else if (!observed && rain >= 20) clothing.push("pack a rain jacket");
     if (temp < 50) clothing.push("a layer");
-    if (wind >= 12) clothing.push("a windbreaker");
+    if (wind >= 12 && (observed ? !weather.observedRain : rain < 20)) clothing.push("a windbreaker");
   }
-  if (daylight && orientationKnown && (glare === "moderate" || glare === "high")) clothing.push("a visor");
+  if (weatherComplete && !recentRain && !(observed && weather.observedRain) && daylight && orientationKnown && (glare === "moderate" || glare === "high")) clothing.push("a visor");
   const clothingLine = clothing.length ? `If you go: ${joinList(clothing)}.` : "";
 
   if (!weatherComplete) {
@@ -240,7 +255,7 @@ export function playCall({ court, sun, weather, sunTimes, timeMinutes, analysis 
       emoji: "",
       label: "",
       nudge: "",
-      notice: "Weather was left out.",
+      notice: "No play call: the weather forecast is unavailable for this date.",
       reason: orientationKnown ? "" : "Glare was not scored because the court direction is unknown.",
       clothingLine,
       beforeSunrise,
@@ -250,6 +265,12 @@ export function playCall({ court, sun, weather, sunTimes, timeMinutes, analysis 
   // Lights only count for a mapped court, and only when it is dark.
   const lights = orientationKnown ? court.lights : null;
   const hits = { 5: [], 4: [], 3: [], 2: [] };
+
+  if (observed && weather.observedRain) {
+    if (weather.lightRain) hits[4].push("light rain reported at Sea-Tac");
+    else hits[5].push("rain reported at Sea-Tac");
+  }
+  if (recentRain) hits[4].push("courts may still be wet after earlier rain");
 
   if (rain >= 70) hits[5].push(`${rain}% rain chance`);
   if (wind >= 20) hits[5].push(`${wind} mph wind in the area forecast`);
@@ -295,7 +316,13 @@ export function playCall({ court, sun, weather, sunTimes, timeMinutes, analysis 
     }
   }
 
-  let reason = cap(reasons.join("; ")) + ".";
+  if (recentRain) reasons = reasons.filter((r) => r !== "courts may still be wet after earlier rain");
+  if (observed) {
+    reasons = reasons.map((r) => r.replace("in the area forecast", "at Sea-Tac"));
+  } else if (weather?.kind === "earlier-forecast") {
+    reasons = reasons.map((r) => r.replace("in the area forecast", "in the earlier forecast"));
+  }
+  let reason = reasons.length ? cap(reasons.join("; ")) + "." : "";
   if (!orientationKnown && !reason.includes("Glare was not scored") && !reason.includes("glare was not scored")) {
     reason += " Glare was not scored because the court direction is unknown.";
   }
@@ -313,4 +340,50 @@ export function playCall({ court, sun, weather, sunTimes, timeMinutes, analysis 
     clothingLine,
     beforeSunrise,
   };
+}
+
+// Describe the playing conditions directly below the existing play call.
+export function playingConditions({ call, weather, analysis, sun }) {
+  const wet = weather?.recentRain || "";
+  if (!call.showCall) {
+    return [wet, "Playing conditions for this hour are unknown."].filter(Boolean).join(" ");
+  }
+
+  const parts = [];
+  const observed = weather.kind === "observation";
+  const rain = num(weather.precipProbPct);
+  const temp = num(weather.tempF);
+  const wind = num(weather.windMph);
+
+  if (wet) parts.push(wet);
+  if (observed && weather.observedRain) {
+    parts.push(weather.lightRain ? "Sea-Tac reported light rain for this hour." : "Sea-Tac reported rain for this hour.");
+  } else if (!observed && rain !== null && rain >= 20) {
+    parts.push(`${rain}% rain chance.`);
+  }
+
+  const conditions = [];
+  if (temp !== null) {
+    const feel = temp <= 38 ? "cold" : temp <= 49 ? "cool" : temp <= 75 ? "mild" : "warm";
+    conditions.push(`${feel} at ${temp}°F`);
+  }
+  if (wind !== null) {
+    if (wind <= 2) conditions.push("little or no wind");
+    else if (wind <= 9) conditions.push(`a light ${wind} mph wind`);
+    else conditions.push(`a ${wind >= 15 ? "strong" : "noticeable"} ${wind} mph wind`);
+  }
+  if (conditions.length) parts.push(cap(conditions.join(" and ")) + ".");
+
+  if (!sun?.isDaylight) {
+    const light = call.reason.split(/;\s*|\.\s+/).filter((p) => /lights|dark/i.test(p));
+    if (light.length) parts.push(cap(light.join("; ").replace(/\.$/, "")) + ".");
+    else parts.push(call.beforeSunrise ? "Before sunrise." : "After sunset.");
+  } else if (!wet) {
+    const end = analysis?.glareEnd === "blue" ? "Blue" : "Red";
+    if (analysis?.glareLevel === "high") parts.push(`Strong sun glare for ${end}.`);
+    else if (analysis?.glareLevel === "moderate") parts.push(`Some glare for ${end} on tosses and serves.`);
+    else if (analysis?.glareLevel === "muted") parts.push("Clouds should soften the sun glare.");
+  }
+  if (!analysis?.ends) parts.push("Glare was not scored because the court direction is unknown.");
+  return parts.join(" ");
 }

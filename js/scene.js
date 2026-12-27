@@ -1032,7 +1032,7 @@ export class TennisMapScene {
     this.applyCourtVisual(court);
     this.dimGroup.visible = this.cameraMode === "topdown";
 
-    const facing = analysis?.glareEnd;
+    const facing = analysis?.sunAngleOnly ? null : analysis?.glareEnd;
     const showGlow = facing === "red" || facing === "blue";
     this.baselineGlow.red.visible = showGlow && facing === "red";
     this.baselineGlow.blue.visible = showGlow && facing === "blue";

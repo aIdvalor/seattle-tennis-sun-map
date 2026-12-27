@@ -7,11 +7,15 @@ import {
   formatMinutes12h,
   compassLabel,
 } from "./solar.js";
-import { analyzeConditions, playCall, getCourtEnds } from "./analysis.js";
+import { analyzeConditions, playCall, playingConditions, getCourtEnds } from "./analysis.js";
 import { TennisMapScene, COURT_PALETTES } from "./scene.js";
 import { initTips, syncTipsCourt } from "./tips.js";
 import { createSharing, restoreFromUrl, applyOrientation } from "./share.js";
 import { initLocator } from "./locator.js";
+import {
+  seattleDay, shiftDay, dayStart, observedWeatherAt, recentRainNote,
+  loadSavedForecasts, saveForecasts, hourFrom, earlierForecast, fetchObservations,
+} from "./weather-history.js";
 
 const COMPASS_TO_DEG = {
   N: 0, NNE: 22.5, NE: 45, ENE: 67.5, E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
@@ -28,6 +32,11 @@ const state = {
   weatherSource: "snapshot", // "live" | "snapshot"
   weatherHours: [],
   weatherFetchedAt: null,
+  snapshotHours: [],
+  snapshotFetchedAt: null,
+  savedForecasts: [],
+  observations: [],
+  observationRanges: [],
   cameraMode: "gamemap",
   otherEnd: false,
   viewSide: "south", // south is the default game-map camera
@@ -46,6 +55,7 @@ const els = {
   playNotice: document.getElementById("play-notice"),
   playReason: document.getElementById("play-reason"),
   playClothing: document.getElementById("play-clothing"),
+  playFeel: document.getElementById("play-feel"),
   unknownOverlay: document.getElementById("unknown-overlay"),
   unknownQueryText: document.getElementById("unknown-query-text"),
   unknownResetBtn: document.getElementById("unknown-reset-btn"),
@@ -102,14 +112,63 @@ let locator = null;
 
 function findWeatherForInstant(dateObj) {
   const t = dateObj.getTime();
-  for (const h of state.weatherHours) {
-    const start = Date.parse(h.startTime);
-    const end = Date.parse(h.endTime);
-    if (t >= start && t < end) {
-      return { available: true, ...h };
-    }
+  const now = Date.now();
+  const recentRain = recentRainNote(state.observations, t, now);
+  const withRain = (w) => recentRain ? { ...w, recentRain } : w;
+  const primary = hourFrom(state.weatherHours, t);
+  const past = t < now && Math.floor(t / 3600000) < Math.floor(now / 3600000);
+  const earlierTodayOrPast = t <= now;
+
+  if (primary && (state.weatherSource === "live" || !earlierTodayOrPast)) {
+    if (past) return withRain(earlierForecast(primary, state.weatherFetchedAt));
+    return withRain({ available: true, ...primary });
   }
-  return { available: false };
+
+  if (earlierTodayOrPast) {
+    const observed = observedWeatherAt(state.observations, t, now);
+    if (observed) return withRain(observed);
+    const saved = hourFrom(state.savedForecasts, t);
+    if (saved) return withRain(earlierForecast(saved, saved.savedAt));
+    const bundled = hourFrom(state.snapshotHours, t);
+    if (bundled) return withRain(earlierForecast(bundled, state.snapshotFetchedAt));
+  }
+  return withRain({ available: false });
+}
+
+function observationWindow(day) {
+  const now = Date.now();
+  const today = seattleDay(now);
+  // One request covers yesterday and today. Tomorrow can also be affected by today's rain.
+  if (day === today || day === shiftDay(today, 1)) {
+    return { start: dayStart(shiftDay(today, -1)), end: now, key: "recent:" + today };
+  }
+  if (day < today) {
+    return { start: dayStart(shiftDay(day, -1)), end: Math.min(now, dayStart(shiftDay(day, 1)) - 1000), key: "past:" + day };
+  }
+  return null;
+}
+
+function ensureObservations() {
+  if (!state.dateStr) return;
+  const win = observationWindow(state.dateStr);
+  if (!win) return;
+  if (state.observationRanges.some((r) => r.key === win.key || (r.status !== "failed" && r.start <= win.start && r.end >= win.end))) return;
+  const range = { ...win, status: "loading" };
+  state.observationRanges.push(range);
+  fetchObservations(win.start, win.end).then((observations) => {
+    const merged = new Map(state.observations.map((o) => [o.time, o]));
+    for (const o of observations) {
+      const old = merged.get(o.time);
+      if (!old || (!old.usable && o.usable)) merged.set(o.time, o);
+      else if (o.wetEvidence && !old.wetEvidence) merged.set(o.time, { ...old, wetEvidence: true });
+    }
+    state.observations = [...merged.values()];
+    range.status = "loaded";
+    render();
+  }).catch(() => {
+    range.status = "failed";
+    render();
+  });
 }
 
 function parseSkyCoverByHour(grid) {
@@ -156,6 +215,7 @@ async function tryFetchLiveNWS() {
     });
     state.weatherSource = "live";
     state.weatherFetchedAt = new Date().toISOString();
+    state.savedForecasts = saveForecasts(state.savedForecasts, state.weatherHours, state.weatherFetchedAt);
     render();
   } catch {
     // Keep bundled NWS snapshot silently
@@ -171,8 +231,11 @@ function courtGlareMark(court) {
   const weather = findWeatherForInstant(dateObj);
   const analysis = analyzeConditions({ court, sun, weather, sunTimes, timeMinutes: state.minutesOfDay });
   if (analysis.glareLevel === "night") {
-    const before = sunTimes.sunriseMin != null && state.minutesOfDay < sunTimes.sunriseMin;
-    return `<span class="glare-mark night">${before ? "Before sunrise" : "After sunset"}</span>`;
+    // The play call already says it is dark. Repeating that on every court adds no choice.
+    return "";
+  }
+  if (analysis.sunAngleOnly || state.observationRanges.some((r) => r.status === "loading")) {
+    return '<span class="glare-mark sun-position">Sun position</span>';
   }
   if (analysis.glareEnd === "red") {
     const cls = analysis.glareLevel === "muted" ? "muted" : "red";
@@ -367,13 +430,13 @@ function updatePins(frame) {
 
   els.pinRed.hidden = false;
   placeAwayFromCenter(els.pinRed, redPt, center, frame.otherEnd ? 108 : 68);
-  const redGlare = glareEnd === "red" && (glareLevel === "high" || glareLevel === "moderate" || glareLevel === "muted");
+  const redGlare = !analysis.sunAngleOnly && glareEnd === "red" && (glareLevel === "high" || glareLevel === "moderate" || glareLevel === "muted");
   els.pinRed.className = `map-pin pin-red ${redGlare ? "pin-glare" : ""}`;
   els.pinRed.innerHTML = `<span class="dot red"></span>RED · ${ends.redCompass}${redGlare ? ' <span class="glare-tag">INTO SUN</span>' : ""}`;
 
   els.pinBlue.hidden = false;
   placeAwayFromCenter(els.pinBlue, bluePt, center, frame.otherEnd ? 68 : 72);
-  const blueGlare = glareEnd === "blue" && (glareLevel === "high" || glareLevel === "moderate" || glareLevel === "muted");
+  const blueGlare = !analysis.sunAngleOnly && glareEnd === "blue" && (glareLevel === "high" || glareLevel === "moderate" || glareLevel === "muted");
   els.pinBlue.className = `map-pin pin-blue ${blueGlare ? "pin-glare" : ""}`;
   els.pinBlue.innerHTML = `<span class="dot blue"></span>BLUE · ${ends.blueCompass}${blueGlare ? ' <span class="glare-tag">INTO SUN</span>' : ""}`;
 
@@ -558,13 +621,13 @@ function updateLightsBadge(court, sun, sunTimes) {
   els.lightsBadge.hidden = false;
   if (court.lights === "yes") {
     els.lightsBadge.className = "lights-badge";
-    els.lightsBadge.textContent = "After sunset · Lights listed (not a promise they are on)";
+    els.lightsBadge.textContent = "Lights listed (not a promise they are on)";
   } else if (court.lights === "conflict") {
     els.lightsBadge.className = "lights-badge unconfirmed";
-    els.lightsBadge.textContent = "After sunset · Lights unconfirmed (Seattle Parks: No, OpenStreetMap: Yes)";
+    els.lightsBadge.textContent = "Lights unconfirmed";
   } else {
     els.lightsBadge.className = "lights-badge";
-    els.lightsBadge.textContent = "After sunset · No lights listed";
+    els.lightsBadge.textContent = "No lights listed";
   }
 }
 
@@ -631,6 +694,7 @@ function renderOrientationChoice(court) {
 }
 
 function render() {
+  ensureObservations();
   const court = state.unknownQuery ? { orientationKnown: false, name: state.unknownQuery } : state.selectedCourt;
   renderOrientationChoice(court);
   const ptOffset = getSeattleOffsetMinutes(state.dateStr);
@@ -643,6 +707,14 @@ function render() {
   const sunTimes = getSunTimesForSeattleDate(state.dateStr, lat, lon, ptOffset);
   const weather = findWeatherForInstant(dateObj);
   const analysis = analyzeConditions({ court, sun, weather, sunTimes, timeMinutes: state.minutesOfDay });
+  const pendingWindow = observationWindow(state.dateStr);
+  if (pendingWindow && state.observationRanges.some((r) => r.key === pendingWindow.key && r.status === "loading")) {
+    analysis.sunAngleOnly = true;
+    if (sun.isDaylight && analysis.ends) {
+      analysis.headline = formatMinutes12h(state.minutesOfDay) + " · Sun position, not a glare call: sun is " + Math.round(sun.elevationDeg) + "° high in the " + compassLabel(sun.azimuthDeg);
+      analysis.glareSummary = "Sun position only. Checking recent rain reports.";
+    }
+  }
 
   lastRenderData = { court, sun, sunTimes, weather, analysis };
 
@@ -657,9 +729,18 @@ function render() {
     els.unknownOverlay.hidden = true;
   }
 
-  // Play call first, then the which-end glare sentence, then the reason, clothing, and weather details.
+  // Play call first, then playing conditions, clothing, weather details, and sun position.
   const call = playCall({ court, sun, weather, sunTimes, timeMinutes: state.minutesOfDay, analysis });
-  if (call.showCall) {
+  const historyWindow = observationWindow(state.dateStr);
+  const historyRange = historyWindow && state.observationRanges.find((r) =>
+    r.key === historyWindow.key || (r.start <= historyWindow.start && r.end >= historyWindow.end));
+  const historyLoading = historyRange?.status === "loading";
+  const historyFailed = historyRange?.status === "failed" || (historyRange?.status === "loaded" &&
+    !state.observations.some((o) => o.time >= historyWindow.start && o.time <= historyWindow.end));
+
+  // Don't show a favorable call before recent rain reports have arrived.
+  const holdForHistory = historyLoading && call.showCall && call.step < 5;
+  if (call.showCall && !holdForHistory) {
     els.playCall.hidden = false;
     els.playCall.classList.remove("is-unavailable");
     els.playCallEmoji.textContent = call.emoji;
@@ -670,27 +751,48 @@ function render() {
   } else {
     els.playCall.hidden = true;
     els.playNotice.hidden = false;
-    els.playNotice.textContent = call.notice;
+    els.playNotice.textContent = holdForHistory ? "Checking recent rain reports…" : call.notice;
   }
-  els.playReason.hidden = !call.reason;
-  els.playReason.textContent = call.reason || "";
-  els.playClothing.hidden = !call.clothingLine;
-  els.playClothing.textContent = call.clothingLine || "";
 
-  // Headline banner (which-end glare sentence)
+  let feel = playingConditions({ call, weather, analysis, sun });
+  if (holdForHistory) feel = "";
+  else if (historyFailed && weather.available) feel += (feel ? " " : "") + "Recent rain reports are unavailable, so check the court before playing.";
+  els.playFeel.hidden = !feel;
+  els.playFeel.textContent = feel;
+  els.playFeel.classList.toggle("is-wet", Boolean(weather.recentRain));
+
+  // The conditions line replaces the separate reason line to avoid repeating the same details.
+  els.playReason.hidden = true;
+  els.playReason.textContent = "";
+  const clothingLine = holdForHistory ? "" : call.clothingLine;
+  els.playClothing.hidden = !clothingLine;
+  els.playClothing.textContent = clothingLine;
+
   els.headlineText.textContent = analysis.headline;
-  els.headlineSub.textContent = analysis.subline;
+  const rainText = weather?.available && weather.kind !== "observation" ? `${weather.precipProbPct ?? 0}% rain chance` : "";
+  const reasonStatesRain = Boolean(call.showCall && rainText && feel.includes(rainText));
+  const weatherParts = reasonStatesRain
+    ? analysis.subline.split(" · ").filter((part) => part !== rainText)
+    : [analysis.subline];
+  if (weather.available && weather.sourceLabel) weatherParts.push(weather.sourceLabel);
+  els.headlineSub.textContent = weatherParts.join(" · ");
   const pillMap = {
     high: ["High glare", "pill-high"],
     moderate: ["Moderate glare", "pill-mod"],
     muted: ["Cloud-muted", "pill-muted"],
     low: ["Low glare", "pill-low"],
-    night: [call.beforeSunrise ? "Dark / Before sunrise" : "Dark / After sunset", "pill-night"],
+    night: [call.beforeSunrise ? "Before sunrise" : "After sunset", "pill-night"],
     unknown: ["Orientation unknown", "pill-warn"],
   };
-  const [pillTxt, pillCls] = pillMap[analysis.glareLevel] || ["—", "pill-muted"];
+  const sunOnly = Boolean((analysis.sunAngleOnly || historyLoading) && analysis.glareLevel !== "night" && analysis.glareLevel !== "unknown");
+  if (historyLoading && sunOnly) {
+    els.headlineText.textContent = formatMinutes12h(state.minutesOfDay) + " · Sun position, not a glare call: sun is " + Math.round(sun.elevationDeg) + "° high in the " + compassLabel(sun.azimuthDeg) + ".";
+  }
+  const [pillTxt, pillCls] = sunOnly ? ["Sun position", "pill-muted"] : (pillMap[analysis.glareLevel] || ["—", "pill-muted"]);
   els.headlinePill.textContent = pillTxt;
   els.headlinePill.className = `headline-pill ${pillCls}`;
+  els.headlinePill.hidden = analysis.glareLevel === "night";
+  document.querySelector(".glare-line").classList.toggle("sun-only", sunOnly);
 
   updateGlareBand(state.unknownQuery ? null : court, sunTimes);
   updateLightsBadge(court, sun, sunTimes);
@@ -707,8 +809,8 @@ function render() {
   els.glareBadge.className = `status-badge ${pillCls}`;
   els.glareText.textContent = analysis.glareSummary;
   els.sunMetrics.innerHTML = `
-    <div><span>Sun direction</span><strong>${sun.isDaylight ? compassLabel(sun.azimuthDeg) + " (" + Math.round(sun.azimuthDeg) + "°)" : "Below horizon"}</strong></div>
-    <div><span>Elevation</span><strong>${sun.elevationDeg.toFixed(1)}°</strong></div>
+    <div><span>Sun direction</span><strong>${compassLabel(sun.azimuthDeg)} (${Math.round(sun.azimuthDeg)}°)</strong></div>
+    <div><span>Elevation</span><strong>${sun.elevationDeg < 0 ? Math.abs(sun.elevationDeg).toFixed(1) + "° below horizon" : sun.elevationDeg.toFixed(1) + "°"}</strong></div>
     <div><span>Sunrise / Sunset</span><strong>${formatMinutes12h(sunTimes.sunriseMin)} / ${formatMinutes12h(sunTimes.sunsetMin)}</strong></div>
   `;
 
@@ -725,12 +827,17 @@ function render() {
   if (weather.available) {
     els.weatherMetrics.innerHTML = `
       <div><span>Wind</span><strong>${weather.windMph} mph ${weather.windDirLabel === "CALM" ? "" : "from "}${weather.windDirLabel}</strong></div>
-      <div><span>Rain chance</span><strong>${weather.precipProbPct ?? 0}%</strong></div>
-      <div><span>Cloud cover</span><strong>${weather.cloudCoverPct != null ? weather.cloudCoverPct + "%" : "Unknown"}</strong></div>
+<div><span>${weather.kind === "observation" ? "Observed weather" : "Rain chance"}</span><strong>${weather.kind === "observation" ? "" : (weather.precipProbPct ?? 0) + "%"}</strong></div>
+      <div><span>Cloud cover</span><strong>${weather.kind === "observation" ? weather.cloudLabel : weather.cloudCoverPct != null ? weather.cloudCoverPct + "%" : "Unknown"}</strong></div>
       <div><span>Temp</span><strong>${weather.tempF ?? "—"}°F</strong></div>
     `;
+    if (weather.kind === "observation") {
+      els.weatherMetrics.children[1].querySelector("strong").textContent = weather.shortForecast;
+    }
     els.weatherSourceTag.textContent =
-      state.weatherSource === "live"
+      weather.sourceLabel
+        ? weather.sourceLabel + " — not a reading from this court."
+        : state.weatherSource === "live"
         ? "Area forecast: Live NWS Seattle (SEW 125,68) — not on-court wind."
         : "Area forecast: Bundled NWS Seattle snapshot (Dec 25, 2026) — not on-court wind.";
   } else {
@@ -778,7 +885,11 @@ function render() {
 
   // Player tips follow the selected court. Tips never change the analysis above.
   syncTipsCourt(state.selectedCourt, Boolean(state.unknownQuery));
-  if (sharing) sharing.update(call);
+  if (sharing) sharing.update({
+    ...call,
+    ...(holdForHistory ? { showCall: false, notice: "Checking recent rain reports…" } : {}),
+    conditions: feel,
+  });
   if (locator) locator.refresh();
 }
 
@@ -791,6 +902,9 @@ async function init() {
   const snap = await weatherRes.json();
   state.weatherHours = snap.hours || [];
   state.weatherFetchedAt = snap.fetchedAt;
+  state.snapshotHours = snap.hours || [];
+  state.snapshotFetchedAt = snap.fetchedAt;
+  state.savedForecasts = loadSavedForecasts();
   state.selectedCourt = state.courts[0]; // Default: Amy Yee Tennis Center outdoor courts
 
   // Default to current Seattle date & time

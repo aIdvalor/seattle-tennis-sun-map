@@ -2,7 +2,7 @@
 
 Which end of an outdoor tennis court in Seattle is looking into the low sun, and how the wind hits it. Worth knowing before you pick a court and a time.
 
-![Demo of the Seattle tennis sun map: Amy Yee Tennis Center, the time slider moving from 9 AM to 3 PM, the court seen from the east, north, west and south, a switch to Jefferson Park and Woodland Park (Lower Courts), the share buttons, then the Sun & Wind and Court Details band, Player tips, and the questions at the bottom.](assets/demo-replay.gif)
+![Slow tour of the Seattle tennis sun map: the full top view of Amy Yee Tennis Center, changing the time and court view, then scrolling gradually through Courts near you, sharing, Sun & Wind Breakdown and Court Details, Player tips, and the questions at the bottom.](assets/demo-replay.gif)
 
 ## The problem
 
@@ -12,7 +12,8 @@ Turning up at an outdoor tennis court in Seattle is a bit like picking a seat on
 
 Pick one of **53 Seattle Parks tennis sites, covering 139 outdoor courts**, move the slider to the hour you plan to play, and read one plain answer:
 
-- **Which end is looking into the sun** — Blue (north-side baseline) or Red (south-side baseline), rotated to the court's real compass direction.
+- **Whether it's a good time to play** — the top of the page gives a play call, followed by the temperature, wind, rain, and glare. If the National Weather Service station at Sea-Tac reported rain yesterday or earlier on the selected day, the page warns that courts may still be wet. For an earlier hour, it uses that hour's Sea-Tac observation or an earlier saved forecast, and says which one.
+- **Which end is looking into the sun** — Blue is the baseline on the more northern side (the west end on an east-west court), and Red is the baseline on the more southern side.
 - **How the wind hits the court** — crosswind, down-court tailwind/headwind, or calm, pulled from the National Weather Service hourly forecast for Seattle.
 - **Whether lights are listed** — when you look past sunset, you see whether Seattle Parks lists lights at that court (and we remind you that listed lights aren't a promise they're switched on).
 - **Send it to your hitting partner** — copy a link, or share to X or Facebook. The link opens the same court, date, and Seattle time.

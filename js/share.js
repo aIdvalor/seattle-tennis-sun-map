@@ -121,7 +121,8 @@ export function createSharing(state) {
     });
     const callText = call.showCall ? [call.label, call.nudge].filter(Boolean).join(" ") : (call.notice || "");
     text = (state.selectedCourt?.name || "Seattle tennis") + ", " + day + " at " +
-      formatMinutes12h(state.minutesOfDay) + " " + state.tzLabel + ": " + callText;
+      formatMinutes12h(state.minutesOfDay) + " " + state.tzLabel + ": " + callText +
+      (call.conditions ? " " + call.conditions : "");
 
     const xUrl = new URL("https://x.com/intent/post");
     xUrl.searchParams.set("text", text);
