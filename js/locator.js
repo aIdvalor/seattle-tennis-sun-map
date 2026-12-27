@@ -36,9 +36,13 @@ export function initLocator({ courts, onSelect, getSelectedId }) {
   // visitor: null until the browser returns a position. Never guessed.
   let visitor = null;
   let boundary = null;
+  let roads = null;
+  let water = null;
+  let mercerLand = null;
+  let mercerRoads = null;
   let state = "off"; // off | locating | on | denied | unavailable
 
-  const OFF_TEXT = "Location is off. Sites are listed in alphabetical order. Use your location to sort the 53 sites from nearest to farthest. Your location stays in your browser; it is not sent or saved.";
+  const OFF_TEXT = "Location is off. Sites are listed in alphabetical order. Use your location to sort the 56 sites from nearest to farthest. Your location stays in your browser; it is not sent or saved.";
   const NOTE_OFF = "Rough distances in miles appear after you share your location.";
   const NOTE_ON = "Rough distances in miles from your location.";
 
@@ -112,6 +116,8 @@ export function initLocator({ courts, onSelect, getSelectedId }) {
     const lats = courts.map((c) => c.lat);
     const lons = courts.map((c) => c.lon);
     if (boundary) for (const [lon, lat] of boundary) { lats.push(lat); lons.push(lon); }
+    if (mercerLand) for (const poly of mercerLand) for (const ring of poly) for (const [lon, lat] of ring) { lats.push(lat); lons.push(lon); }
+    if (mercerRoads?.bridges) for (const road of mercerRoads.bridges) for (const [lon, lat] of road.coordinates) { lats.push(lat); lons.push(lon); }
     // Include the visitor only when reasonably near Seattle, so a far-away visitor does not shrink the city to a dot.
     const visitorNear = visitor && visitor.lat > 47.2 && visitor.lat < 48.0 && visitor.lon > -122.8 && visitor.lon < -121.9;
     if (visitorNear) { lats.push(visitor.lat); lons.push(visitor.lon); }
@@ -125,11 +131,59 @@ export function initLocator({ courts, onSelect, getSelectedId }) {
     const px = (lon) => offX + (lon * kx - minX) * scale;
     const py = (lat) => offY + (maxY - lat) * scale;
 
-    const svg = svgNode("svg", { viewBox: `0 0 ${width} ${height}`, width, height, role: "img", "aria-label": visitor ? "Map of Seattle tennis sites with your location" : "Map of Seattle tennis sites" });
-    svg.append(svgNode("rect", { x: 0, y: 0, width, height, class: "locator-water" }));
+    const svg = svgNode("svg", { viewBox: `0 0 ${width} ${height}`, width, height, role: "img", "aria-label": visitor ? "Map of Seattle and Mercer Island tennis sites with your location" : "Map of Seattle and Mercer Island tennis sites" });
+    // Land is the background. Water polygons (with island holes) are painted on top, so lakes and channels read as water.
+    svg.append(svgNode("rect", { x: 0, y: 0, width, height, class: "locator-land-bg" }));
+    const ringPath = (ring) => ring.map(([lon, lat], i) => (i ? "L" : "M") + px(lon).toFixed(1) + " " + py(lat).toFixed(1)).join(" ") + " Z";
     if (boundary) {
-      const d = boundary.map(([lon, lat], i) => (i ? "L" : "M") + px(lon).toFixed(1) + " " + py(lat).toFixed(1)).join(" ") + " Z";
-      svg.append(svgNode("path", { d, class: "locator-land" }));
+      svg.append(svgNode("path", { d: ringPath(boundary), class: "locator-land" }));
+    }
+    if (mercerLand) {
+      const d = mercerLand.map((poly) => poly.map(ringPath).join(" ")).join(" ");
+      svg.append(svgNode("path", { d, class: "locator-land locator-mercer-land", "data-land": "mercer-island" }));
+    }
+    if (boundary) {
+      svg.append(svgNode("path", { d: ringPath(boundary), class: "locator-shore" }));
+    }
+    if (mercerLand) {
+      const d = mercerLand.map((poly) => poly.map(ringPath).join(" ")).join(" ");
+      svg.append(svgNode("path", { d, class: "locator-shore" }));
+    }
+    if (water?.length) {
+      const d = water.map((poly) => poly.map(ringPath).join(" ")).join(" ");
+      svg.append(svgNode("path", { d, class: "locator-water-shape", "fill-rule": "evenodd", "data-water": "1" }));
+    }
+
+    // Major roads sit under the court pins so the pins stay readable.
+    if (roads?.length) {
+      const principal = [];
+      const freeway = [];
+      for (const road of roads) {
+        const coords = road.coordinates;
+        if (!coords || coords.length < 2) continue;
+        const d = coords.map(([lon, lat], i) => (i ? "L" : "M") + px(lon).toFixed(1) + " " + py(lat).toFixed(1)).join(" ");
+        (road.kind === "freeway" ? freeway : principal).push(d);
+      }
+      if (principal.length) svg.append(svgNode("path", { d: principal.join(" "), class: "locator-road locator-road-principal", "data-road": "principal" }));
+      if (freeway.length) svg.append(svgNode("path", { d: freeway.join(" "), class: "locator-road locator-road-freeway", "data-road": "freeway" }));
+    }
+    if (mercerRoads?.roads?.length) {
+      const principal = [];
+      const freeway = [];
+      for (const road of mercerRoads.roads) {
+        const coords = road.coordinates;
+        if (!coords || coords.length < 2) continue;
+        const d = coords.map(([lon, lat], i) => (i ? "L" : "M") + px(lon).toFixed(1) + " " + py(lat).toFixed(1)).join(" ");
+        (road.kind === "freeway" ? freeway : principal).push(d);
+      }
+      if (principal.length) svg.append(svgNode("path", { d: principal.join(" "), class: "locator-road locator-road-principal", "data-road": "mercer-principal" }));
+      if (freeway.length) svg.append(svgNode("path", { d: freeway.join(" "), class: "locator-road locator-road-freeway", "data-road": "mercer-freeway" }));
+    }
+    // Bridges drawn with a light casing so they stay readable where they cross water.
+    if (mercerRoads?.bridges?.length) {
+      const d = mercerRoads.bridges.map((road) => road.coordinates.map(([lon, lat], i) => (i ? "L" : "M") + px(lon).toFixed(1) + " " + py(lat).toFixed(1)).join(" ")).join(" ");
+      svg.append(svgNode("path", { d, class: "locator-bridge-casing", "data-bridge": "casing" }));
+      svg.append(svgNode("path", { d, class: "locator-bridge", "data-bridge": "i90" }));
     }
 
     const selectedId = getSelectedId();
@@ -191,6 +245,30 @@ export function initLocator({ courts, onSelect, getSelectedId }) {
       }
     }
 
+    // A few road names, placed after the pins so the labels stay readable, but kept sparse.
+    if (roads?.length) {
+      const labels = [
+        { text: "I-5", lat: 47.65329, lon: -122.31157 },
+        { text: "I-90", lat: 47.590, lon: -122.242 },
+        { text: "SR 520", lat: 47.641, lon: -122.252 },
+        { text: "Aurora Ave N", lat: 47.706, lon: -122.362 },
+        { text: "West Seattle Bridge", lat: 47.5961, lon: -122.39073 },
+        { text: "Lake Washington", lat: 47.535, lon: -122.262, water: true },
+        { text: "Mercer Island", lat: 47.545, lon: -122.232, water: false },
+        { text: "I-90 bridge", lat: 47.5998, lon: -122.270, water: false },
+      ];
+      for (const lab of labels) {
+        const t = svgNode("text", {
+          x: px(lab.lon).toFixed(1),
+          y: py(lab.lat).toFixed(1),
+          class: lab.water ? "locator-water-label" : "locator-road-label",
+          "text-anchor": "middle",
+        });
+        t.textContent = lab.text;
+        svg.append(t);
+      }
+    }
+
     // North arrow and a 2-mile scale bar.
     const nx = width - 20, ny = 18;
     svg.append(svgNode("path", { d: `M${nx} ${ny} l-5 12 l5 -3 l5 3 z`, class: "locator-north" }));
@@ -211,7 +289,7 @@ export function initLocator({ courts, onSelect, getSelectedId }) {
   function renderStatus() {
     root.dataset.locationState = state;
     if (state === "on") {
-      statusEl.textContent = "Showing your current location. The 53 sites are sorted from nearest to farthest.";
+      statusEl.textContent = "Showing your current location. The 56 sites are sorted from nearest to farthest.";
       noteEl.textContent = NOTE_ON;
       button.textContent = "Update my location";
     } else if (state === "locating") {
@@ -293,6 +371,46 @@ export function initLocator({ courts, onSelect, getSelectedId }) {
     .then((data) => {
       if (data?.coordinates?.length) {
         boundary = data.coordinates;
+        renderMap();
+      }
+    })
+    .catch(() => {});
+
+  fetch("./data/water.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data?.polygons?.length) {
+        water = data.polygons;
+        renderMap();
+      }
+    })
+    .catch(() => {});
+
+  fetch("./data/mercer-island-boundary.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data?.polygons?.length) {
+        mercerLand = data.polygons;
+        renderMap();
+      }
+    })
+    .catch(() => {});
+
+  fetch("./data/mercer-roads.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data?.bridges?.length || data?.roads?.length) {
+        mercerRoads = data;
+        renderMap();
+      }
+    })
+    .catch(() => {});
+
+  fetch("./data/seattle-major-roads.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data?.roads?.length) {
+        roads = data.roads;
         renderMap();
       }
     })

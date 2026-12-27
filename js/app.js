@@ -270,7 +270,9 @@ function renderCourtList() {
         ? '<span class="chip chip-lit">Lights listed</span>'
         : c.lights === "conflict"
           ? '<span class="chip chip-warn">Lights unconfirmed</span>'
-          : '<span class="chip chip-dim">No lights</span>';
+          : c.lights === "unknown"
+            ? '<span class="chip chip-dim">Lights unknown</span>'
+            : '<span class="chip chip-dim">No lights</span>';
     btn.innerHTML = `
       <div class="court-card-top">
         <span class="court-name">${c.name}</span>
@@ -336,7 +338,7 @@ function handleSearchSubmit(e) {
     els.searchStatus.className = "search-status ok";
   } else {
     state.unknownQuery = q;
-    els.searchStatus.textContent = `"${q}" is not one of the 53 mapped Seattle Parks tennis sites — orientation unknown.`;
+    els.searchStatus.textContent = `"${q}" is not one of the 56 mapped Seattle and Mercer Island tennis sites — orientation unknown.`;
     els.searchStatus.className = "search-status warn";
   }
   renderCourtList();
@@ -394,7 +396,7 @@ function placeAwayFromCenter(el, pt, centerPt, gap) {
 
 function updateDimensionLabels(frame) {
   const court = state.selectedCourt;
-  const show = frame.topdown && !state.unknownQuery && court && frame.dimLength && frame.dimWidth;
+  const show = frame.topdown && !state.unknownQuery && court && frame.dimLength && frame.dimWidth && court.neighborhood !== "Mercer Island";
   if (!show) {
     els.dimLength.hidden = true;
     els.dimWidth.hidden = true;
@@ -625,6 +627,9 @@ function updateLightsBadge(court, sun, sunTimes) {
   } else if (court.lights === "conflict") {
     els.lightsBadge.className = "lights-badge unconfirmed";
     els.lightsBadge.textContent = "Lights unconfirmed";
+  } else if (court.lights === "unknown") {
+    els.lightsBadge.className = "lights-badge unconfirmed";
+    els.lightsBadge.textContent = "Lights unknown";
   } else {
     els.lightsBadge.className = "lights-badge";
     els.lightsBadge.textContent = "No lights listed";
@@ -724,7 +729,7 @@ function render() {
   // Unknown overlay
   if (state.unknownQuery) {
     els.unknownOverlay.hidden = false;
-    els.unknownQueryText.textContent = `"${state.unknownQuery}" is not one of the 53 mapped Seattle Parks tennis sites. Because we don't have a verified court outline for that address, orientation is unknown and never guessed.`;
+    els.unknownQueryText.textContent = `"${state.unknownQuery}" is not one of the 56 mapped Seattle and Mercer Island tennis sites. Because we don't have a verified court outline for that address, orientation is unknown and never guessed.`;
   } else {
     els.unknownOverlay.hidden = true;
   }
@@ -850,7 +855,7 @@ function render() {
   // Court facts card
   if (state.unknownQuery) {
     els.factName.textContent = state.unknownQuery;
-    els.factAddress.textContent = "Not one of the 53 mapped Seattle tennis sites";
+    els.factAddress.textContent = "Not one of the 56 mapped Seattle and Mercer Island tennis sites";
     els.factAxis.textContent = "Unknown (not guessed)";
     els.factLights.textContent = "Unknown";
     els.factSurface.textContent = "Unknown";
@@ -860,7 +865,7 @@ function render() {
     els.factColor.textContent = "Unknown";
     els.factPadNote.textContent = "";
     els.factColorNote.textContent = "";
-    els.factSource.textContent = "Select one of the 53 mapped Seattle Parks sites above.";
+    els.factSource.textContent = "Select one of the 56 mapped sites above.";
   } else {
     const ends = analysis.ends;
     els.factName.textContent = court.name;
@@ -870,7 +875,7 @@ function render() {
     els.factLights.title = court.lightsNote;
     els.factSurface.textContent = court.surface;
     els.factCourts.textContent = `${court.numCourts} outdoor court${court.numCourts > 1 ? "s" : ""}${court.backboard ? " · Backboard" : ""}`;
-    els.factPad.textContent = `${court.padLengthLabel} × ${court.padWidthLabel} · ${court.padAreaLabel}`;
+    els.factPad.textContent = court.neighborhood === "Mercer Island" ? "Paved pad not mapped in public GIS" : `${court.padLengthLabel} × ${court.padWidthLabel} · ${court.padAreaLabel}`;
     els.factLines.textContent = "78 × 36 ft · 2,808 sq ft";
     const palette = COURT_PALETTES[court.id];
     if (palette && !palette.verified) {
@@ -878,7 +883,9 @@ function render() {
     } else {
       els.factColor.textContent = palette ? palette.label : "—";
     }
-    els.factPadNote.textContent = "Estimated full paved pad from Seattle Parks court outlines, including space outside the lines. Doubles lines are the standard 78 × 36 ft playing area.";
+    els.factPadNote.textContent = court.neighborhood === "Mercer Island"
+      ? "The paved pad is not mapped in public Mercer Island GIS. Court direction comes from the OpenStreetMap court outline. Doubles lines are the standard 78 × 36 ft playing area."
+      : "Estimated full paved pad from Seattle Parks court outlines, including space outside the lines. Doubles lines are the standard 78 × 36 ft playing area.";
     els.factColorNote.textContent = "Colors are approximate from USGS NAIP aerial imagery, not current surface conditions.";
     els.factSource.textContent = `Orientation: ${court.orientationSource}. ${court.lightsNote}`;
   }

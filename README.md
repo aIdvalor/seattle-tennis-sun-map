@@ -10,7 +10,7 @@ Turning up at an outdoor tennis court in Seattle is a bit like picking a seat on
 
 ## What this does
 
-Pick one of **53 Seattle Parks tennis sites, covering 139 outdoor courts**, move the slider to the hour you plan to play, and read one plain answer:
+Pick one of **56 Seattle and Mercer Island tennis sites, covering 149 outdoor courts**, move the slider to the hour you plan to play, and read one plain answer:
 
 - **Whether it's a good time to play** — the top of the page gives a play call, followed by the temperature, wind, rain, and glare. If the National Weather Service station at Sea-Tac reported rain yesterday or earlier on the selected day, the page warns that courts may still be wet. For an earlier hour, it uses that hour's Sea-Tac observation or an earlier saved forecast, and says which one.
 - **Which end is looking into the sun** — Blue is the baseline on the more northern side (the west end on an east-west court), and Red is the baseline on the more southern side.
@@ -18,11 +18,11 @@ Pick one of **53 Seattle Parks tennis sites, covering 139 outdoor courts**, move
 - **Whether lights are listed** — when you look past sunset, you see whether Seattle Parks lists lights at that court (and we remind you that listed lights aren't a promise they're switched on).
 - **Send it to your hitting partner** — copy a link, or share to X or Facebook. The link opens the same court, date, and Seattle time.
 - **What other players noticed** — the Player tips section below the map and court details shows tips and star ratings players left for the selected court. You can send a tip, a star rating, or both through a Google Form. Tips are reviewed before they appear.
-- **Courts near you** — the "Courts near you" section below the court map and court list can use your browser location to show where you are on a small Seattle map and sort the 53 sites from nearest to farthest, with a rough distance in miles. Your location stays in your browser; it is not sent or saved. If location is off, denied, or cleared, the sites are listed in alphabetical order, with no rank numbers and no distances. Picking a site in this section, or a dot on its small map, scrolls back up to the court view. When location is on, the small map labels the selected site "Selected court" and marks "You" with a teal diamond, and a "Clear my location" button turns location off again.
+- **Courts near you** — the "Courts near you" section below the court map and court list can use your browser location to show where you are on a small Seattle map and sort the 56 sites from nearest to farthest, with a rough distance in miles. Your location stays in your browser; it is not sent or saved. If location is off, denied, or cleared, the sites are listed in alphabetical order, with no rank numbers and no distances. Picking a site in this section, or a dot on its small map, scrolls back up to the court view. When location is on, the small map labels the selected site "Selected court" and marks "You" with a teal diamond, and a "Clear my location" button turns location off again.
 
-## The 53 mapped sites
+## The 56 mapped sites
 
-Every court angle comes directly from official **Seattle Parks & Recreation GIS court polygons**, cross-checked against **OpenStreetMap** court outlines where those outlines are available:
+Seattle court angles come directly from official **Seattle Parks & Recreation GIS court polygons**, cross-checked against **OpenStreetMap** court outlines where those outlines are available. The three Mercer Island park sites take their direction from OpenStreetMap court outlines, checked against King County 2025 aerial photos. Mercer Island Parks does not say whether those courts have lights.
 
 1. **Amy Yee Tennis Center** — 2000 Martin Luther King Jr. Way S (6 outdoor courts, 0.3° N–S, no lights)
 2. **Sam Smith Park** — 1400 Martin Luther King Jr Way S (2 courts, 0.4° N–S, no lights)
@@ -77,10 +77,13 @@ Every court angle comes directly from official **Seattle Parks & Recreation GIS 
 51. **Meadowbrook Playfield** — 10533 35th Ave NE (6 courts, 0.4° N–S, lights listed)
 52. **Soundview Playfield** — 1590 NW 90th St (2 courts, 179.8° N–S, no lights)
 53. **Bitter Lake Playfield** — 13035 Linden Ave N (4 courts, 0.4° N–S, lights listed)
+54. **Aubrey Davis Park** — I-90 and Mercer Way, Mercer Island (4 courts, 168.7° NNW–SSE, lights unknown)
+55. **Homestead Park** — 8100 SE 40th St, Mercer Island (4 courts, 179.9° N–S, lights unknown)
+56. **Island Crest Park** — 5500 Island Crest Way, Mercer Island (2 courts, 175.9° N–S, lights unknown)
 
 ## What this intentionally does NOT fake
 
-- **No invented orientations.** Type an address that isn't one of the 53 mapped sites and the app tells you orientation is unknown instead of guessing.
+- **No invented orientations.** Type an address that isn't one of the 56 mapped sites and the app tells you orientation is unknown instead of guessing.
 - **No fake building or tree shade.** The player and net shadows are drawn strictly to show sun direction and angle — never as a promise that trees or buildings shade the court.
 - **No recycled weather.** Pick a date past the National Weather Service's ~6.5-day hourly window and the app says the forecast is unavailable rather than replaying today's wind.
 - **No tennis-ball physics (yet).** Wind drift depends on spin, pace, and fence-level gusts we can't measure from an area forecast.

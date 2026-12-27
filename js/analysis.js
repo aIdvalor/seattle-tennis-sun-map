@@ -25,7 +25,7 @@ export function analyzeConditions({ court, sun, weather, sunTimes, timeMinutes }
   if (!court || !court.orientationKnown) {
     return {
       headline: "Court orientation unknown — cannot call sun glare or crosswind.",
-      subline: "Pick one of the 53 mapped Seattle Parks tennis sites.",
+      subline: "Pick one of the 56 mapped Seattle and Mercer Island tennis sites.",
       glareLevel: "unknown",
       glareEnd: null,
       glareSummary: "Orientation unknown. We never invent a court direction.",

@@ -1817,7 +1817,17 @@ html, body {
 }
 .locator-map svg { display: block; width: 100%; height: 100%; }
 .locator-water { fill: #dbeafe; }
-.locator-land { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.2; stroke-linejoin: round; }
+.locator-land-bg { fill: #f8fafc; }
+.locator-land { fill: #f8fafc; stroke: none; }
+.locator-shore { fill: none; stroke: #94a3b8; stroke-width: 1.1; stroke-linejoin: round; pointer-events: none; }
+.locator-water-shape { fill: #cfe4f7; stroke: #b7d4ee; stroke-width: 0.6; pointer-events: none; }
+.locator-bridge-casing { fill: none; stroke: #f8fafc; stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.locator-bridge { fill: none; stroke: #64748b; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.locator-water-label { fill: #3b6d99; font-size: 9px; font-weight: 700; font-style: italic; paint-order: stroke; stroke: #d7e9f8; stroke-width: 3px; pointer-events: none; }
+.locator-road { fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.locator-road-principal { stroke: #cbd5e1; stroke-width: 0.9; }
+.locator-road-freeway { stroke: #94a3b8; stroke-width: 2.1; }
+.locator-road-label { fill: #475569; font-size: 9px; font-weight: 700; paint-order: stroke; stroke: #f8fafc; stroke-width: 3px; pointer-events: none; }
 .locator-dot { cursor: pointer; }
 .locator-dot-circle { fill: #ea580c; stroke: #fff; stroke-width: 1.5; }
 .locator-dot.nearest .locator-dot-circle { fill: #c2410c; }

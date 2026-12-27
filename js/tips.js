@@ -138,7 +138,7 @@ function applyPublishedMode() {
     const mapped = Boolean(currentCourt);
     t.publishedText.textContent = mapped
       ? "Played at " + currentCourt.name + "? Leave a tip, a star rating, or both in a Google Form. Tips are reviewed before they appear."
-      : "Select one of the 53 mapped sites to share a tip.";
+      : "Select one of the 56 mapped sites to share a tip.";
     if (mapped) {
       const url = new URL(FORM_URL.href);
       if (/^entry\.\d+$/.test(TIPS_FORM.courtEntry)) {
