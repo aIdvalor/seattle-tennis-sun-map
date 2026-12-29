@@ -1927,3 +1927,12 @@ html, body {
 .glare-line.sun-only .headline-pill { display: none; }
 
 button:focus-visible, .seg-btn:focus-visible, .side-btn:focus-visible, .preset-btn:focus-visible, .btn-now:focus-visible, #time-slider:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+
+/* Desktop only, Dec 28, 2026: widen Selected time so it fills the empty area
+   under the court list and lines up with the court list and Courts near you. */
+@media (min-width: 861px) {
+  .scrubber-dock {
+    width: calc(100% + 18px + 410px);
+    box-sizing: border-box;
+  }
+}
